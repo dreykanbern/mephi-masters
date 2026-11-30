@@ -1,0 +1,28 @@
+name: Link shortener
+
+on:
+  push:
+    paths:
+      - "java/homework/3/**"
+      - ".github/workflows/link-shortener.yml"
+  pull_request:
+    paths:
+      - "java/homework/3/**"
+      - ".github/workflows/link-shortener.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: java/homework/3
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: mvn -B verify
