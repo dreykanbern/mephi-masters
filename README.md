@@ -4,11 +4,7 @@
 
 [Java — уроки и запуск](java/README.md).
 
-[Системное администрирование — М1–М2 «Паспорт системы» + «Скрипт в Git»](sysadmin/homework/1/).
-
-[Системное администрирование — М3–М4 «Контейнер + том» + «Сервис за reverse proxy с TLS»](sysadmin/homework/2/).
-
-[Итоговое: защита капстоуна — «Системное администрирование» (PDF)](sysadmin/homework/3/sysadmin-capstone.pdf).
+[Системное администрирование](sysadmin/README.md).
 
 ## Работа с Git
 
