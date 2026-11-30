@@ -1,0 +1,28 @@
+name: Personal finance
+
+on:
+  push:
+    paths:
+      - "oop/homework/1/**"
+      - ".github/workflows/personal-finance.yml"
+  pull_request:
+    paths:
+      - "oop/homework/1/**"
+      - ".github/workflows/personal-finance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oop/homework/1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: mvn -B verify
