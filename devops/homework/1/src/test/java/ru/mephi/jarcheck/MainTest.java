@@ -44,8 +44,11 @@ class MainTest {
         String result = run(0, false, jar.toString());
         var lines = result.lines().toList();
         assertEquals("Main-Class: ru.mephi.jarcheck.Main", lines.get(0));
-        assertEquals("С наступающим Новым годом!", lines.get(2).strip());
-        int star = lines.get(4).indexOf('★');
+        assertTrue(result.replaceAll("\\s+", " ").contains("Всё прошло успешно! "
+                + "Пусть в новом году будет побольше ёлочек и поменьше снеговиков! "
+                + "С наступающим Новым годом!"));
+        String top = lines.stream().filter(line -> line.contains("★")).findFirst().orElseThrow();
+        int star = top.indexOf('★');
         assertTrue(star > 0);
         assertEquals(star, lines.get(lines.size() - 1).indexOf("███") + 1);
         for (String line : lines) {
@@ -64,6 +67,7 @@ class MainTest {
         String plain = run(1, false, jar.toString());
         assertTrue(plain.startsWith("Ошибка проверки JAR. В архиве нет файла other/Main.class."));
         assertTrue(plain.contains("╭───╮"));
+        assertFalse(plain.contains("Всё прошло успешно!"));
         assertFalse(plain.contains("С наступающим"));
         String colored = run(1, true, jar.toString());
         assertTrue(colored.contains("\033[96m♦"));
@@ -75,6 +79,7 @@ class MainTest {
         String error = run(2, false);
         assertTrue(error.startsWith("Укажите путь к JAR-файлу."));
         assertTrue(error.contains("╭───╮"));
+        assertFalse(error.contains("Всё прошло успешно!"));
         assertEquals(error, run(2, false, "one.jar", "two.jar"));
     }
 

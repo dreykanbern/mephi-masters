@@ -46,6 +46,10 @@ public final class Main {
         return """
                 Main-Class: %s
 
+                           Всё прошло успешно!
+
+                         Пусть в новом году будет
+                  побольше ёлочек и поменьше снеговиков!
                         С наступающим Новым годом!
 
                 """.formatted(mainClass) + ConsoleArt.tree(useColor);
