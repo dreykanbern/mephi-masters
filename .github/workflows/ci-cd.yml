@@ -29,7 +29,9 @@ jobs:
         run: mvn -B -ntp verify
       - name: Снеговик при ошибке сборки или тестов
         if: failure() && steps.verify.outcome == 'failure'
-        run: cat src/main/resources/snowman.txt >&2
+        run: >-
+          java -cp src/main/resources
+          src/main/java/ru/mephi/jarcheck/ConsoleArt.java
       - name: Проверка собранного JAR
         run: java -jar target/jar-check.jar target/jar-check.jar
       - uses: actions/upload-artifact@v6

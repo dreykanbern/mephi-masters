@@ -12,6 +12,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -28,9 +29,19 @@ class MainTest {
     Path directory;
 
     @Test
+    void enablesColorInActionsWithoutATerminalAndRespectsNoColor() {
+        assertTrue(ConsoleArt.useColor(false, Map.of("GITHUB_ACTIONS", "true")));
+        assertFalse(ConsoleArt.useColor(false, Map.of("GITHUB_ACTIONS", "true", "NO_COLOR", "1")));
+        assertFalse(ConsoleArt.useColor(false, Map.of()));
+        assertTrue(ConsoleArt.useColor(true, Map.of("TERM", "xterm")));
+        assertFalse(ConsoleArt.useColor(true, Map.of("TERM", "dumb")));
+        assertFalse(ConsoleArt.useColor(true, Map.of("NO_COLOR", "1")));
+    }
+
+    @Test
     void showsMainClassAndNewYearGreetingOnSuccess() throws IOException {
         Path jar = createJar(manifest("ru.mephi.jarcheck.Main"));
-        String result = Main.checkJar(jar);
+        String result = run(0, false, jar.toString());
         var lines = result.lines().toList();
         assertEquals("Main-Class: ru.mephi.jarcheck.Main", lines.get(0));
         assertEquals("С наступающим Новым годом!", lines.get(2).strip());
@@ -81,7 +92,7 @@ class MainTest {
     @Test
     void rejectsArchiveWithoutManifest() throws IOException {
         Path jar = createJar(null);
-        var error = assertThrows(IOException.class, () -> Main.checkJar(jar));
+        var error = assertThrows(IOException.class, () -> Main.checkJar(jar, false));
         assertEquals("В архиве нет манифеста.", error.getMessage());
     }
 
@@ -90,21 +101,21 @@ class MainTest {
     @ValueSource(strings = {"", "   "})
     void rejectsMissingOrBlankMainClass(String name) throws IOException {
         Path jar = createJar(manifest(name));
-        var error = assertThrows(IOException.class, () -> Main.checkJar(jar));
+        var error = assertThrows(IOException.class, () -> Main.checkJar(jar, false));
         assertEquals("В манифесте не указан Main-Class.", error.getMessage());
     }
 
     @Test
     void rejectsClassFromAnotherPackage() throws IOException {
         Path jar = createJar(manifest("other.Main"));
-        var error = assertThrows(IOException.class, () -> Main.checkJar(jar));
+        var error = assertThrows(IOException.class, () -> Main.checkJar(jar, false));
         assertEquals("В архиве нет файла other/Main.class.", error.getMessage());
     }
 
     @Test
     void rejectsDamagedArchive() throws IOException {
         Path file = Files.writeString(directory.resolve("broken.jar"), "broken");
-        assertThrows(ZipException.class, () -> Main.checkJar(file));
+        assertThrows(ZipException.class, () -> Main.checkJar(file, false));
     }
 
     private Manifest manifest(String mainClass) {
