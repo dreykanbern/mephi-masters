@@ -4,7 +4,7 @@
 из манифеста JAR и проверяет, есть ли в архиве соответствующий файл
 `.class`. Код из проверяемого архива она не выполняет.
 
-[Конфигурация workflow](../../../.github/workflows/ci-cd.yml) · [Запуски в GitHub Actions](https://github.com/dreykanbern/mephi-masters/actions?query=workflow%3A%22JAR+Check%22)
+[Отчёт в PDF](ci-cd.pdf) · [Конфигурация workflow](../../../.github/workflows/ci-cd.yml) · [Запуски в GitHub Actions](https://github.com/dreykanbern/mephi-masters/actions?query=workflow%3A%22JAR+Check%22)
 
 ## Сборка и запуск
 
