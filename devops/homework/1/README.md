@@ -4,7 +4,7 @@
 из манифеста JAR и проверяет, есть ли в архиве соответствующий файл
 `.class`. Код из проверяемого архива она не выполняет.
 
-[Отчёт в PDF](ci-cd.pdf) · [Конфигурация workflow](../../../.github/workflows/ci-cd.yml) · [Запуски в GitHub Actions](https://github.com/dreykanbern/mephi-masters/actions?query=workflow%3A%22JAR+Check%22)
+[Отчёт в PDF](ci-cd.pdf)
 
 ## Сборка и запуск
 
@@ -31,7 +31,8 @@ java -jar target/jar-check.jar target/jar-check.jar
 
 ## GitHub Actions
 
-При каждом `push` задание `build` получает исходники, настраивает Temurin 17
+В [ci-cd.yml](../../../.github/workflows/ci-cd.yml) я настроил сборку при каждом
+`push`. Задание `build` получает исходники, настраивает Temurin 17
 и восстанавливает кэш Maven. Ключ зависит от `pom.xml` этого задания.
 Maven загружает недостающие зависимости, компилирует код, запускает тесты
 JUnit 5 и собирает JAR. Тесты проверяют структуру архивов, сообщения
@@ -40,8 +41,8 @@ JUnit 5 и собирает JAR. Тесты проверяют структур�
 снеговика даже без готового JAR.
 
 После самопроверки GitHub Actions сохраняет `jar-check.jar` на 14 дней.
-Чтобы скачать его, откройте успешный запуск **JAR Check** на вкладке
-**Actions** и выберите **jar-check** в разделе **Artifacts**. Распакуйте
+Чтобы скачать его, откройте [список запусков JAR Check](https://github.com/dreykanbern/mephi-masters/actions?query=workflow%3A%22JAR+Check%22).
+Выберите успешную сборку и скачайте **jar-check** из раздела **Artifacts**. Распакуйте
 архив и выполните `java -jar jar-check.jar jar-check.jar`.
 
 При отправке нового тега вида `jar-check-v1.0.0` после успешной сборки

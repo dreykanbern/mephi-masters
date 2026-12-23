@@ -59,3 +59,38 @@ jobs:
           gh release create "$GITHUB_REF_NAME" jar-check.jar \
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
             --title "$GITHUB_REF_NAME" --notes "JAR Check, Java 17+"
+
+  docker:
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/devops/homework/docker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/mephi-jar-check:build-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Сборка и проверка образа
+        run: |
+          docker build -f devops/homework/2/Dockerfile \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE" devops/homework/1
+          docker run --rm --read-only --network none "$IMAGE"
+      - name: Вход в GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Публикация образа
+        run: docker push "$IMAGE"
+      - name: Скачивание из GHCR и запуск контейнера
+        run: |
+          docker image rm "$IMAGE"
+          docker pull "$IMAGE"
+          docker run --rm --read-only --network none -e GITHUB_ACTIONS "$IMAGE"
