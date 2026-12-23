@@ -3,3 +3,4 @@
 ## Домашние задания
 
 - [1 - Сборка и тестирование Java-проекта в GitHub Actions](homework/1/) ([отчёт в PDF](homework/1/ci-cd.pdf)).
+- [2 - Многоэтапная сборка Docker-образа и публикация в GHCR](homework/2/).
