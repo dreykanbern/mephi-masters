@@ -4,6 +4,8 @@
 JAR, читает `Main-Class` и проверяет наличие соответствующего файла `.class`.
 Он не извлекает файлы из архива на диск и не запускает загруженный код.
 
+[Отчёт в PDF](ansible.pdf)
+
 ## Запуск
 
 [Образ из GHCR](https://github.com/users/dreykanbern/packages/container/mephi-jar-check/1843583125?tag=api-3f69a22e9af8)
