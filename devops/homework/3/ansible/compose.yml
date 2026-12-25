@@ -1,0 +1,21 @@
+services:
+  api:
+    image: ${JAR_IMAGE:?Specify a published image}
+    container_name: mephi-jar-check-api
+    ports:
+      - "127.0.0.1:18083:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 96
+    logging:
+      options:
+        max-size: 2m
+        max-file: "2"

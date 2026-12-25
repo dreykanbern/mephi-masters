@@ -1,0 +1,11 @@
+all:
+  hosts:
+    api:
+      ansible_host: "{{ lookup('env', 'DEPLOY_HOST') }}"
+      ansible_user: "{{ lookup('env', 'DEPLOY_USER') }}"
+      ansible_port: "{{ lookup('env', 'DEPLOY_PORT') | int }}"
+      ansible_python_interpreter: /usr/bin/python3
+      ansible_ssh_common_args: >-
+        -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+        -o HostKeyAlias=jar-check-api -o HostKeyAlgorithms=ssh-ed25519
+        -o UserKnownHostsFile={{ lookup('env', 'KNOWN_HOSTS_FILE') }}
