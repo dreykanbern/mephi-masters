@@ -7,6 +7,10 @@ raw=$(mktemp)
 trap 'rm "$raw"' EXIT
 status=0
 
+check_vulnerabilities() {
+  jq -e 'all(.findings[]; .Severity != "HIGH" and .Severity != "CRITICAL")' "$1" >/dev/null
+}
+
 case "$1" in
   secrets)
     gitleaks git . --no-banner --no-color --redact=100 \
@@ -33,8 +37,19 @@ case "$1" in
          findings: [.Results[].Vulnerabilities[]? | {VulnerabilityID, PkgName, Severity}]}' \
        "$raw" | tee reports/trivy.json
     jq -e '.packages | length > 0' reports/trivy.json >/dev/null
-    jq -e 'all(.findings[]; .Severity != "HIGH" and .Severity != "CRITICAL")' \
-      reports/trivy.json >/dev/null
+    check_vulnerabilities reports/trivy.json
+    ;;
+  image)
+    trivy image --image-src docker --scanners vuln --quiet --timeout 6m \
+      --format json --output "$raw" "${IMAGE:?Укажите собранный образ}"
+    jq '{image: .ArtifactName, os: .Metadata.OS,
+         targets: [.Results[] | {class: .Class, type: .Type, packages: (.Packages | length)}],
+         findings: [.Results[].Vulnerabilities[]? |
+           {VulnerabilityID, PkgName, InstalledVersion, FixedVersion, Severity}]}' \
+      "$raw" | tee reports/trivy-image.json
+    jq -e 'any(.targets[]; .class == "os-pkgs" and .packages > 0) and
+           any(.targets[]; .type == "jar" and .packages > 0)' reports/trivy-image.json >/dev/null
+    check_vulnerabilities reports/trivy-image.json
     ;;
   *) exit 2 ;;
 esac
