@@ -3,8 +3,6 @@ package ru.mephi.jarcheck;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
-import java.util.jar.Attributes;
-import java.util.jar.JarFile;
 
 public final class Main {
     private Main() {
@@ -42,7 +40,7 @@ public final class Main {
     }
 
     static String checkJar(Path path, boolean useColor) throws IOException {
-        String mainClass = readMainClass(path);
+        String mainClass = JarInspector.readMainClass(path);
         return """
                 Main-Class: %s
 
@@ -53,26 +51,5 @@ public final class Main {
                         С наступающим Новым годом!
 
                 """.formatted(mainClass) + ConsoleArt.tree(useColor);
-    }
-
-    private static String readMainClass(Path path) throws IOException {
-        try (var jar = new JarFile(path.toFile())) {
-            var manifest = jar.getManifest();
-            if (manifest == null) {
-                throw new IOException("В архиве нет манифеста.");
-            }
-            String name = manifest.getMainAttributes().getValue(Attributes.Name.MAIN_CLASS);
-            if (name == null || name.isBlank()) {
-                throw new IOException("В манифесте не указан Main-Class.");
-            }
-
-            name = name.trim();
-            String classFile = name.replace('.', '/') + ".class";
-            var entry = jar.getJarEntry(classFile);
-            if (entry == null || entry.isDirectory()) {
-                throw new IOException("В архиве нет файла " + classFile + ".");
-            }
-            return name;
-        }
     }
 }
