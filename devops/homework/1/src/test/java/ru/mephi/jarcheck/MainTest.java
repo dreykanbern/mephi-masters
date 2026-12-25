@@ -123,6 +123,15 @@ class MainTest {
         assertThrows(ZipException.class, () -> Main.checkJar(file, false));
     }
 
+    @Test
+    void limitsUncompressedManifestSize() throws IOException {
+        var manifest = manifest("ru.mephi.jarcheck.Main");
+        manifest.getMainAttributes().putValue("Description", "a".repeat(65536));
+        Path jar = createJar(manifest);
+        var error = assertThrows(IOException.class, () -> JarInspector.readMainClass(jar));
+        assertEquals("Размер манифеста превышает 64 КиБ.", error.getMessage());
+    }
+
     private Manifest manifest(String mainClass) {
         var manifest = new Manifest();
         var attributes = manifest.getMainAttributes();
