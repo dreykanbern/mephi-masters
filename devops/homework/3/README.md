@@ -8,12 +8,12 @@ JAR, читает `Main-Class` и проверяет наличие соотве
 
 ## Запуск
 
-[Образ из GHCR](https://github.com/users/dreykanbern/packages/container/mephi-jar-check/1843583125?tag=api-3f69a22e9af8)
+[Образ из GHCR](https://github.com/users/dreykanbern/packages/container/mephi-jar-check/1843981133?tag=api-5760eb3b55b7)
 доступен без авторизации. Понадобится Docker с поддержкой `linux/amd64`.
 Из корня репозитория скачайте образ и запустите контейнер в первом терминале.
 
 ```bash
-image=ghcr.io/dreykanbern/mephi-jar-check:api-3f69a22e9af8
+image=ghcr.io/dreykanbern/mephi-jar-check:api-5760eb3b55b7
 docker pull "$image"
 docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --cap-drop ALL -p 127.0.0.1:8080:8080 "$image"
@@ -30,16 +30,17 @@ curl -fsS -H 'Content-Type: application/java-archive' \
   http://127.0.0.1:8080/check
 ```
 
-Первый запрос возвращает `OK`, второй — `Main-Class: ru.mephi.jarcheck.Main`.
+Первый запрос возвращает `OK`. Второй возвращает `Main-Class: ru.mephi.jarcheck.Main`.
 Для проверки своего архива замените путь после `@`. Временный файл удаляется
-после обработки. Предельный размер запроса составляет 1 МиБ, манифеста
-после декомпрессии — 64 КиБ.
+после обработки. Предельный размер запроса составляет 1 МиБ. Размер манифеста
+после декомпрессии ограничен 64 КиБ.
 
 ## Сборка и E2E
 
-[Dockerfile](Dockerfile) использует Maven с JDK 17 для сборки. В финальный
-образ на основе JRE 17 попадает только JAR. Процесс запускается от
-непривилегированного пользователя и слушает порт 8080.
+[Dockerfile](Dockerfile) использует Maven с JDK 17 для сборки. На финальном
+этапе я обновляю пакеты Alpine в образе с JRE 17 и копирую из первого
+этапа только JAR. Процесс запускается от непривилегированного пользователя
+и слушает порт 8080.
 
 ```bash
 docker build -t jar-check-api:dev -f devops/homework/3/Dockerfile devops/homework/1
@@ -60,14 +61,23 @@ API должен вернуть `422`. Для слишком большого ф
 
 | Задание | Что делает |
 | --- | --- |
-| `security` | Gitleaks проверяет историю Git, Semgrep анализирует Java-код, Trivy проверяет список компонентов CycloneDX с прямыми и транзитивными зависимостями, включая тестовые. |
+| `security` | Gitleaks проверяет историю Git, Semgrep анализирует Java-код, Trivy проверяет прямые и транзитивные зависимости из списка CycloneDX. Отдельный шаг проверяет Dockerfile, Ansible и Compose. |
 | `unit` | Параллельно с проверками безопасности Maven запускает тесты JUnit 5 и собирает JAR для контрольного HTTP-запроса. |
-| `image` | После двух успешных заданий собирает образ, запускает E2E и публикует именно проверенный образ в GHCR. |
+| `image` | Собирает образ после успешных проверок, сканирует пакеты ОС и JAR с помощью Trivy, запускает E2E и публикует проверенный образ в GHCR. |
 | `deploy` | Получает digest из `image`, дважды запускает Ansible по SSH и проверяет ответы API на сервере. |
 
-Находки Semgrep и Gitleaks, уязвимости уровня HIGH или CRITICAL в Trivy,
-ошибка сканера или теста блокируют публикацию. В разделе **Artifacts**
-сохраняются `security-reports`, `unit-reports` и `e2e-reports` на 14 дней.
+[Проверка IaC](ci/iac.sh) запускает Hadolint для Dockerfile и `ansible-lint`
+для playbook и inventory. Затем она проверяет конфигурацию Docker Compose.
+Порт должен быть привязан только к `127.0.0.1`, файловая система доступна
+только для чтения, а привилегированный режим и повышение прав запрещены.
+Для контейнера также проверяется сброс всех дополнительных прав Linux
+через `cap_drop: ALL`.
+
+[Trivy](ci/security.sh) сканирует образ из Docker на раннере до входа в GHCR.
+Находки Semgrep и Gitleaks, нарушения правил IaC, уязвимости HIGH или CRITICAL
+в зависимостях или образе, сбой сканера или теста блокируют публикацию.
+В разделе **Artifacts** хранятся `security-reports`, `unit-reports`,
+`image-scan` и `e2e-reports` в течение 14 дней.
 
 Публикация и деплой разрешены только для `main` и `devops/homework/ansible`.
 Остальные ветки проходят проверки вплоть до E2E. Тег состоит из `api-`
@@ -100,7 +110,9 @@ Ansible сравнивает digest работающего контейнера 
 проверяют `GET /health` и отправляют JAR на `POST /check`. Второй прогон
 должен завершиться с `changed=0`, иначе задание завершается с ошибкой.
 
-В [запуске № 1](https://github.com/dreykanbern/mephi-masters/actions/runs/51796791641)
-прошли 11 тестов JUnit и 3 сценария E2E. В [журнале деплоя](https://github.com/dreykanbern/mephi-masters/actions/runs/51796791641/job/160131113801)
-первый запуск Ansible показал `changed=2`, повторный — `changed=0`.
+В [запуске № 3](https://github.com/dreykanbern/mephi-masters/actions/runs/51808861585)
+прошли 11 тестов JUnit и 3 сценария E2E. Trivy проверил 73 пакета Alpine
+и JAR без обнаруженных уязвимостей. Проверки Dockerfile, Ansible и Compose
+не выявили нарушений. В [журнале деплоя](https://github.com/dreykanbern/mephi-masters/actions/runs/51808861585/job/160169674506)
+первый запуск Ansible показал `changed=2`, а повторный показал `changed=0`.
 В обоих случаях сервер вернул HTTP 200 на оба запроса.
