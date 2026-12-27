@@ -1,0 +1,68 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    main.java.srcDirs = ['src']
+    test.java.srcDirs = ['tests']
+}
+
+dependencies {
+    def gameLibrary = files('libs/heroes_task_lib-1.0-SNAPSHOT.jar')
+    compileOnly gameLibrary
+    testImplementation gameLibrary
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test {
+    useJUnitPlatform()
+}
+
+jar {
+    archiveFileName = 'heroes_student_task.jar'
+    destinationDirectory = layout.projectDirectory.dir('out/artifacts/heroes_student_task_jar')
+}
+
+clean {
+    delete jar.archiveFile
+}
+
+tasks.register('installGame', Copy) {
+    group = 'build'
+    description = 'Установить проверенный модуль в распакованную игру'
+    dependsOn test
+    from jar
+    into '../heroes/jars'
+    outputs.upToDateWhen { !file('../heroes/jars/obf.jar').exists() }
+    doFirst {
+        if (!file('../heroes/Heroes Battle-1.0.0.jar').isFile()) {
+            throw new GradleException('Распакуйте игру в каталог ../heroes')
+        }
+    }
+    doLast {
+        java.nio.file.Files.deleteIfExists(file('../heroes/jars/obf.jar').toPath())
+    }
+}
+
+tasks.register('runGame', JavaExec) {
+    group = 'application'
+    description = 'Запустить Heroes Battle на Java 21'
+    dependsOn 'installGame'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    workingDir '../heroes'
+    classpath = files('../heroes/Heroes Battle-1.0.0.jar')
+    mainClass = 'com.battle.heroes.lwjgl3.Lwjgl3Launcher'
+}

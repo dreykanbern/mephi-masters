@@ -1,0 +1,3 @@
+# Загрузчику игры нужен только один модуль.
+/heroes/jars/*
+!/heroes/jars/heroes_student_task.jar
