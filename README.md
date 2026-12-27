@@ -12,6 +12,8 @@
 
 [Алгоритмы и структуры данных](algorithms/README.md).
 
+[Введение в бизнес-аналитику](business-analysis/README.md).
+
 ## Работа с Git
 
 - Ветка для урока: `lessons/1`, `lessons/2` и так далее.
